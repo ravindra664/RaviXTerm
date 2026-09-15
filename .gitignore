@@ -1,0 +1,25 @@
+# Build and packaging output
+AppDir/
+*.AppImage
+*.tar.gz
+*.sha256
+linuxdeploy*.AppImage
+
+# Qt / C++ build artifacts
+*.o
+*.obj
+*.so
+*.so.*
+Makefile
+build-*/
+cmake-build-*/
+
+# IDE / editor files
+.vscode/
+.idea/
+*.user
+*.user.*
+
+# OS files
+.DS_Store
+Thumbs.db
