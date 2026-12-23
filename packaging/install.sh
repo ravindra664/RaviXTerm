@@ -1,100 +1,146 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-APP_NAME="RaviXTerm"
-VERSION="1.0.0"
+VERSION="1.1.0"
+NAME="RaviXTerm-v${VERSION}-Linux-x86_64.AppImage"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-APPIMAGE="$SCRIPT_DIR/RaviXTerm-v1.0.0-Linux-x86_64.AppImage"
-ICON="$SCRIPT_DIR/ravixterm.png"
-
-INSTALL_DIR="$HOME/.local/opt/RaviXTerm"
+APP_DIR="$HOME/.local/opt/RaviXTerm"
 BIN_DIR="$HOME/.local/bin"
-DESKTOP_DIR="$HOME/.local/share/applications"
-ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
+DESKTOP_DIR="$DATA_DIR/applications"
+ICON_DIR="$DATA_DIR/icons/hicolor/256x256/apps"
 
-echo
-echo "=================================================="
-echo "        RaviXTerm v${VERSION} Installer"
-echo "=================================================="
-echo
+echo "Installing RaviXTerm v$VERSION"
 
-if [ "$(uname -m)" != "x86_64" ]; then
-    echo "ERROR: This release supports x86_64 Linux only."
-    echo "Detected architecture: $(uname -m)"
+if [ "$(id -u)" -eq 0 ]; then
+    echo "ERROR: Run this installer as a normal user, without sudo."
     exit 1
 fi
 
-if [ ! -f "$APPIMAGE" ]; then
-    echo "ERROR: RaviXTerm AppImage not found."
+if [ "$(uname -s)" != "Linux" ] ||
+   [ "$(uname -m)" != "x86_64" ]; then
+    echo "ERROR: This package requires Linux x86_64."
     exit 1
 fi
 
-echo "[1/6] Checking required system commands..."
+if ! getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
+    echo "ERROR: A glibc-based Linux distribution is required."
+    exit 1
+fi
 
-for cmd in ssh scp; do
-    if ! command -v "$cmd" >/dev/null 2>&1; then
-        echo "WARNING: '$cmd' is not installed."
-        echo "Some remote features may not work."
-    fi
+GLIBC="$(getconf GNU_LIBC_VERSION | awk '{print $2}')"
+
+if [ "$(printf '%s\n' 2.31 "$GLIBC" | sort -V | head -n1)" != "2.31" ]; then
+    echo "ERROR: glibc 2.31 or newer is required."
+    exit 1
+fi
+
+for CMD in sha256sum install python3
+do
+    command -v "$CMD" >/dev/null 2>&1 || {
+        echo "ERROR: Missing dependency: $CMD"
+        exit 1
+    }
 done
 
-echo "[2/6] Creating installation directories..."
+python3 -c 'import sys; sys.exit(sys.version_info < (3,8))'
 
-mkdir -p "$INSTALL_DIR"
-mkdir -p "$BIN_DIR"
-mkdir -p "$DESKTOP_DIR"
-mkdir -p "$ICON_DIR"
+(
+    cd "$SOURCE"
+    sha256sum -c "$NAME.sha256"
+)
 
-echo "[3/6] Installing RaviXTerm..."
+mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
 
-cp "$APPIMAGE" "$INSTALL_DIR/RaviXTerm.AppImage"
-chmod +x "$INSTALL_DIR/RaviXTerm.AppImage"
-
-echo "[4/6] Installing icon..."
-
-if [ -f "$ICON" ]; then
-    cp "$ICON" "$ICON_DIR/ravixterm.png"
+if [ -f "$APP_DIR/RaviXTerm.AppImage" ]; then
+    echo "Existing installation detected. Upgrading..."
 fi
 
-echo "[5/6] Creating launcher..."
+TEMP_IMAGE="$(mktemp "$APP_DIR/.RaviXTerm.XXXXXX")"
 
-cat > "$BIN_DIR/ravixterm" <<EOF
-#!/bin/bash
-exec "$INSTALL_DIR/RaviXTerm.AppImage" "\$@"
-EOF
+install -m 755 "$SOURCE/$NAME" "$TEMP_IMAGE"
 
-chmod +x "$BIN_DIR/ravixterm"
+mv -fT "$TEMP_IMAGE" "$APP_DIR/RaviXTerm.AppImage"
 
-cat > "$DESKTOP_DIR/ravixterm.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=RaviXTerm
-GenericName=Remote Terminal
-Comment=Advanced Remote Terminal and Board Management Tool
-Exec=$BIN_DIR/ravixterm
-Icon=ravixterm
-Terminal=false
-Categories=Development;Network;
-StartupNotify=true
-EOF
+cat > "$BIN_DIR/ravixterm" <<'LAUNCHER'
+#!/usr/bin/env bash
+set -e
 
-echo "[6/6] Updating desktop database..."
+APP="$HOME/.local/opt/RaviXTerm/RaviXTerm.AppImage"
+
+if [ ! -x "$APP" ]; then
+    echo "RaviXTerm installation not found." >&2
+    exit 1
+fi
+
+# Extraction mode avoids requiring a FUSE mount.
+# Set RAVIXTERM_USE_FUSE=1 to use normal mounting.
+
+if [ "${RAVIXTERM_USE_FUSE:-0}" != "1" ]; then
+    export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+
+exec "$APP" "$@"
+LAUNCHER
+
+chmod 755 "$BIN_DIR/ravixterm"
+
+install -m 644 "$SOURCE/ravixterm.png" \
+    "$ICON_DIR/ravixterm.png"
+
+install -m 644 "$SOURCE/LICENSE" "$APP_DIR/LICENSE"
+
+install -m 755 "$SOURCE/uninstall.sh" \
+    "$APP_DIR/uninstall.sh"
+
+python3 - "$BIN_DIR/ravixterm" "$DESKTOP_DIR/ravixterm.desktop" <<'PY'
+import sys
+from pathlib import Path
+
+launcher = sys.argv[1]
+target = Path(sys.argv[2])
+
+launcher = launcher.replace("%", "%%")
+launcher = "".join(
+    "\\" + c if c in '\\`"$' else c
+    for c in launcher
+)
+launcher = launcher.replace("\\", "\\\\")
+
+target.write_text(
+    "[Desktop Entry]\n"
+    "Type=Application\n"
+    "Name=RaviXTerm\n"
+    "Comment=Developer Operations Terminal\n"
+    f'Exec="{launcher}"\n'
+    "Icon=ravixterm\n"
+    "Terminal=false\n"
+    "Categories=System;TerminalEmulator;\n"
+    "StartupNotify=true\n"
+    "StartupWMClass=RaviXTerm\n"
+    "Keywords=terminal;shell;ssh;embedded;developer;\n"
+)
+PY
+
+printf '%s\n' "$VERSION" > "$APP_DIR/VERSION"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
+    update-desktop-database "$DESKTOP_DIR" || true
 fi
 
 echo
-echo "=================================================="
-echo " RaviXTerm v${VERSION} installed successfully"
-echo "=================================================="
-echo
-echo "Application path:"
-echo "  $INSTALL_DIR/RaviXTerm.AppImage"
-echo
-echo "You can now:"
-echo "  1. Open RaviXTerm from the Applications menu"
-echo "  2. Run: ravixterm"
-echo
+echo "=========================================="
+echo "RaviXTerm v$VERSION installed successfully"
+echo "=========================================="
+echo "Launch: $BIN_DIR/ravixterm"
+echo "Application menu: RaviXTerm"
+echo "Existing settings and profiles preserved."
+
+for CMD in ssh scp rsync tar cksum sha256sum
+do
+    if ! command -v "$CMD" >/dev/null 2>&1; then
+        echo "WARNING: Some features require $CMD"
+    fi
+done

@@ -1,164 +1,91 @@
 # RaviXTerm
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey)
-![Qt](https://img.shields.io/badge/Qt-5.15.2-41CD52)
+### Developer Operations Terminal for Linux
 
-**RaviXTerm** is a Qt/QTermWidget-based Linux terminal and embedded-board development tool. It keeps normal PTY and SSH behavior while adding board management, remote file operations, deployment, service control, diagnostics, serial access, and destructive-command safety checks in one desktop application.
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-orange)
+![License](https://img.shields.io/badge/license-GPL-green)
 
-## Highlights
+RaviXTerm is a desktop terminal and remote device management
+application designed for embedded Linux engineers, developers,
+system administrators and IoT development workflows.
 
-### Terminal and session workflow
+## Quick Installation
 
-- Real PTY terminal powered by QTermWidget.
-- Multiple terminal tabs and split panes.
-- Copy, paste, select-all, terminal search, scrollback export, zoom, and full-screen support.
-- Session restore and readable tab/session identities.
-- Native shell behavior for common tools such as `bash`, `top`, `vim`, `nano`, and `less`.
+    curl -fsSL https://raw.githubusercontent.com/ravindra664/RaviXTerm/v1.1.0/install.sh | bash
 
-### SSH and board management
+Run as a normal user. No sudo is required.
 
-- SSH Connection Manager with reusable board profiles.
-- Support for username, host, port, and an existing SSH identity file.
-- Board Dashboard for working with saved remote targets.
-- Board-aware tools follow the active local or SSH terminal context.
+## Features
 
-### Remote files
-
-- Remote File Explorer / file-transfer workflow.
-- Local and remote browsing.
-- Upload and download through SSH/SCP workflows.
-- Remote folder creation, rename, permissions, delete, SSH login, and terminal-in-directory operations.
-- Remote File Editor for editing files from an active SSH board.
-
-### Service and deployment tools
-
-- Service Manager for common systemd operations such as status, start, stop, restart, enable, disable, logs, and live logs.
-- Quick Deploy workflow for sending an application/artifact to a board.
-- Deployment flow can include backup of the existing artifact, service stop/restart, upload, executable permission update, optional post-deploy command, and verification.
-
-### Developer and diagnostics tools
-
-- Command Palette.
-- Saved Commands and Command History.
-- Broadcast Command with per-target safety checks.
-- Quick Command Desk for common Linux diagnostics.
-- Process Manager.
-- Network diagnostics and port inspection tools.
-- Log Viewer / Smart Log Monitor workflows.
-- Serial Console for common Linux serial devices.
-- Workspace/session productivity tools.
-
-### Safety
-
-RaviXTerm includes a target-aware **Safety Guard** for destructive managed operations. Risky commands are identified before execution and confirmations show whether the target is the local laptop or a remote board.
-
-Examples of guarded operations include destructive file removal, reboot/power actions, filesystem formatting/wipe operations, and destructive commands embedded in managed SSH/shell commands.
-
-> RaviXTerm does not replace normal SSH shell semantics. Interactive SSH sessions remain native SSH sessions.
-
-### User interface
-
-- Responsive desktop interface for laptop and resized-window use.
-- Dockable developer tools.
-- Interface themes and terminal appearance controls.
-- Persistent user settings.
+- Multi-tab terminal and split-pane workspace
+- SSH connection and profile management
+- Local and remote file explorer
+- Remote file editing
+- Verified file transfers with SHA-256 checks
+- SCP upload and download
+- Service manager and live logs
+- Process manager
+- Embedded board diagnostics
+- Quick Command Desk
+- Advanced Developer workflows
+- Deployment and rollback tools
+- Folder synchronization and file comparison
+- Serial communication tools
+- Command safety guard
+- Terminal themes and workspace persistence
 
 ## Download
 
-For normal installation, download these files from the GitHub **Releases** page:
+[Download RaviXTerm v1.1.0](https://github.com/ravindra664/RaviXTerm/releases/tag/v1.1.0)
 
-- `RaviXTerm-v1.0.0-Linux-x86_64-Installer.tar.gz`
-- `RaviXTerm-v1.0.0-Linux-x86_64-Installer.tar.gz.sha256`
+Available packages include the portable AppImage,
+offline installer, checksums and source archives.
 
-For portable use, download:
+## System Requirements
 
-- `RaviXTerm-v1.0.0-Linux-x86_64.AppImage`
-- `RaviXTerm-v1.0.0-Linux-x86_64.AppImage.sha256`
+- Linux x86_64
+- glibc 2.31 or newer
+- Python 3.8 or newer
+- X11 or XWayland desktop session
+- SSH, SCP and other utilities for relevant features
 
-## Install
+Qt and QTermWidget libraries are bundled.
 
-### Recommended: installer archive
+## Launch
 
-Verify the download:
+    ~/.local/bin/ravixterm
 
-```bash
-sha256sum -c RaviXTerm-v1.0.0-Linux-x86_64-Installer.tar.gz.sha256
-```
-
-Extract and install:
-
-```bash
-tar -xzf RaviXTerm-v1.0.0-Linux-x86_64-Installer.tar.gz
-cd RaviXTerm-v1.0.0-Installer
-./install.sh
-```
-
-After installation, start RaviXTerm from the desktop application menu or run:
-
-```bash
-ravixterm
-```
-
-The per-user installer places the application under:
-
-```text
-~/.local/opt/RaviXTerm/RaviXTerm.AppImage
-~/.local/bin/ravixterm
-~/.local/share/applications/ravixterm.desktop
-~/.local/share/icons/hicolor/256x256/apps/ravixterm.png
-```
-
-No system-wide root installation is required by the installer.
-
-## Portable AppImage
-
-Verify the AppImage:
-
-```bash
-sha256sum -c RaviXTerm-v1.0.0-Linux-x86_64.AppImage.sha256
-```
-
-Run it directly:
-
-```bash
-chmod +x RaviXTerm-v1.0.0-Linux-x86_64.AppImage
-./RaviXTerm-v1.0.0-Linux-x86_64.AppImage
-```
+RaviXTerm is also available from the application menu.
 
 ## Uninstall
 
-If you installed RaviXTerm with the installer archive, run the included script:
+    bash ~/.local/opt/RaviXTerm/uninstall.sh
 
-```bash
-./uninstall.sh
-```
+Existing user settings and saved profiles are preserved.
 
-The uninstaller removes the installed application, launcher, desktop entry, and icon. User settings are intentionally preserved.
+## Validation
 
-## System requirements
+- 14/14 automated regression suites passed.
+- 13/13 BusyBox-specific regression tests passed.
+- GUI lifecycle regression tests passed.
+- Installer and uninstaller automated tests passed.
+- SHA-256 package verification passed.
 
-- Linux desktop on **x86_64** architecture.
-- OpenSSH client (`ssh` and `scp`) for remote-board features.
-- A reachable SSH server on remote boards for SSH-based tools.
-- `systemd` / `journalctl` on remote targets for the related Service Manager and journal workflows.
-- Optional `sshpass` only for workflows that explicitly use saved password-based background SSH authentication; SSH keys or an SSH agent are recommended.
+## Known Limitations
 
-This v1.0.0 release is **x86_64 only**. ARM64/aarch64 requires a separate build.
+Full manual functional testing and cross-distribution
+validation have not been completed.
 
-## Release integrity
+Older BusyBox boards may require GNU coreutils or
+Python 3 with renameat2 support for some file operations.
 
-Official v1.0.0 release assets include SHA-256 checksum files. Verify downloaded packages before installation.
+ARM64 and musl-based distributions are not supported
+by this release package.
 
-Known v1.0.0 package checksums from the release build:
+## License and Source Code
 
-```text
-014c3ff76525e8447c606437d4ca409f80d2edac57557aa21aa5c425d4ab44d5  RaviXTerm-v1.0.0-Linux-x86_64.AppImage
-cd4ec943dafddc06ab674cd41c12a0a7a53e443d22ce865cbb86907433f662b7  RaviXTerm-v1.0.0-Linux-x86_64-Installer.tar.gz
-```
+See the LICENSE file and corresponding source archives
+accompanying the release.
 
-## Version
-
-Current public release: **RaviXTerm v1.0.0**
-
-See `CHANGELOG.md` and the GitHub Releases page for release notes.
+Third-party components retain their respective licenses.
